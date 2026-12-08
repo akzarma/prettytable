@@ -2104,12 +2104,42 @@ class PrettyTable:
         if self._max_table_width:
             table_width = self._compute_table_width(options)
             if table_width > self._max_table_width:
-                # Shrink widths in proportion
-                markup_chars = per_col_padding * len(widths) + len(widths) - 1
-                scale = (self._max_table_width - markup_chars) / (
-                    table_width - markup_chars
-                )
-                self._widths = [max(1, int(w * scale)) for w in widths]
+                visible = [
+                    i
+                    for i, name in enumerate(self.field_names)
+                    if not options["fields"] or name in options["fields"]
+                ]
+                if self.min_width and any(
+                    self.field_names[i] in self.min_width for i in visible
+                ):
+                    # The table overhead stays fixed. Reserve space for each
+                    # visible column before dividing what's left among them.
+                    budget = sum(widths[i] for i in visible) - (
+                        table_width - self._max_table_width
+                    )
+                    minimums = [
+                        max(1, self.min_width.get(self.field_names[i], 1))
+                        for i in visible
+                    ]
+                    if sum(minimums) > budget:
+                        # The column minimums cannot fit; prefer the table cap.
+                        minimums = [1] * len(visible)
+                    spare = max(0, budget - sum(minimums))
+                    flexible = [
+                        max(0, widths[i] - minimum)
+                        for i, minimum in zip(visible, minimums)
+                    ]
+                    total = sum(flexible) or 1
+                    self._widths = widths.copy()
+                    for i, minimum, extra in zip(visible, minimums, flexible):
+                        self._widths[i] = minimum + spare * extra // total
+                else:
+                    # Shrink widths in proportion
+                    markup_chars = per_col_padding * len(widths) + len(widths) - 1
+                    scale = (self._max_table_width - markup_chars) / (
+                        table_width - markup_chars
+                    )
+                    self._widths = [max(1, int(w * scale)) for w in widths]
 
         # Are we under min_table_width or title width?
         if self._min_table_width or options["title"]:

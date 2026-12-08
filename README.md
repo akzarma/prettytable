@@ -614,6 +614,12 @@ Column-specific options are:
 | `none_format`   | Representation of None values or a dictionary with column and value.                                                                                                                                                                                                                                       |
 | `valign`        | Controls vertical alignment of fields, one of "t", "m", or "b" or a dictionary with column and value.                                                                                                                                                                                                      |
 
+When a table is constrained by `max_table_width`, a column can be protected from
+wrapping with a known minimum width. For example, setting
+`table.min_width["ID"] = 7` keeps seven-character IDs on one line while a longer
+description wraps. If the visible column minimums cannot fit, the table-wide
+limit takes precedence.
+
 You can set the style options to your own settings in two ways:
 
 #### Setting style options for the long term

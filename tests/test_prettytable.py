@@ -1713,6 +1713,34 @@ class TestWidth:
 +----+
 """.strip()
 
+    @pytest.mark.parametrize("hide_column", [False, True])
+    def test_max_table_width_respects_column_minimums(self, hide_column: bool) -> None:
+        table = PrettyTable(["ID", "Kind", "Description"])
+        table.header = False
+        table.add_row(["ITEM-01", "TYPE", "alphabet soup " * 8])
+        table.min_width = {"ID": 7, "Kind": 4}
+        table.max_table_width = 37
+        if hide_column:
+            table.add_column("Hidden", ["ignore"])
+            table.min_width["Hidden"] = 100
+
+        text = (
+            table.get_string(fields=["ID", "Kind", "Description"])
+            if hide_column
+            else table.get_string()
+        )
+        assert "ITEM-01" in text
+        assert "TYPE" in text
+        assert max(map(len, text.splitlines())) <= 37
+
+    def test_impossible_column_minimum_does_not_expand_table(self) -> None:
+        table = PrettyTable(["ID", "Description"])
+        table.add_row(["ITEM-01", "alphabet soup " * 8])
+        table.min_width = {"ID": 40}
+        table.max_table_width = 37
+
+        assert max(map(len, table.get_string().splitlines())) <= 37
+
     def test_max_table_width_wide(self) -> None:
         table = PrettyTable()
         table.max_table_width = 52
